@@ -8,3 +8,10 @@ dist
 uploads/
 *.log
 .vercel
+
+# Machine Learning
+__pycache__/
+*.pkl
+venv/
+.env/
+.ipynb_checkpoints/

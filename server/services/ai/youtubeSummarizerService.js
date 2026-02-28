@@ -51,6 +51,7 @@ const fetchTranscriptWithYtDlp = (videoId) => {
     const outTemplate = join(tmpdir(), `edusync_sub_${randomUUID()}`);
     const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
     const args = [
+      '-m', 'yt_dlp',
       '--write-auto-sub',
       '--skip-download',
       '--sub-lang', 'en',
@@ -59,7 +60,7 @@ const fetchTranscriptWithYtDlp = (videoId) => {
       videoUrl,
     ];
 
-    const child = execFile('yt-dlp', args, { timeout: YT_DLP_TIMEOUT_MS }, async (error, _stdout, stderr) => {
+    const child = execFile('python', args, { timeout: YT_DLP_TIMEOUT_MS }, async (error, _stdout, stderr) => {
       const subFile = `${outTemplate}.en.json3`;
 
       if (error) {

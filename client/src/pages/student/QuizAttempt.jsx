@@ -99,6 +99,7 @@ const QuizAttempt = () => {
                 max: quizData.questions.length,
                 accuracy: evalData.accuracyPercentage,
                 weakNodes: evalData.weakNodesDetected || [],
+                recommendations: evalData.recommendations || [],
                 timeTaken: totalTimeRaw - timeLeft
             });
         } catch (error) {
@@ -114,58 +115,140 @@ const QuizAttempt = () => {
 
     if (result) {
         return (
-            <div className="min-h-screen p-8 flex items-center justify-center">
-                <Card className="max-w-md w-full text-center space-y-6 p-8">
-                    <div className={`w-20 h-20 mx-auto rounded-full flex items-center justify-center mb-4 ${result.accuracy >= 60 ? 'bg-success/20' : 'bg-danger/20'}`}>
-                        {result.accuracy >= 60 ? <CheckCircle className="text-success w-10 h-10" /> : <HelpCircle className="text-danger w-10 h-10" />}
-                    </div>
-                    <h2 className="text-2xl font-heading font-bold text-text-primary">Quiz Evaluation Complete</h2>
+            <div className="min-h-screen bg-surface-base p-6 md:p-12 text-text-primary">
+                <div className="max-w-6xl mx-auto space-y-8">
 
-                    <div className="p-4 bg-surface-alt/50 rounded-xl border border-border-base space-y-3">
-                        <div className="flex justify-between items-center text-sm text-text-secondary">
-                            <span>Time Taken</span>
-                            <span className="font-medium text-text-primary">{formatTime(result.timeTaken)}</span>
+                    <div className="text-center space-y-4">
+                        <div className={`w-24 h-24 mx-auto rounded-full flex items-center justify-center shadow-lg ${result.accuracy >= 60 ? 'bg-success/20 text-success' : 'bg-danger/20 text-danger'}`}>
+                            {result.accuracy >= 60 ? <CheckCircle className="w-12 h-12" /> : <HelpCircle className="w-12 h-12" />}
                         </div>
-                        <div className="flex justify-between items-center text-sm text-text-secondary">
-                            <span>Accuracy</span>
-                            <span className={`font-medium ${result.accuracy >= 60 ? 'text-success' : 'text-danger'}`}>{Math.round(result.accuracy)}%</span>
-                        </div>
-                        <div className="h-px bg-border-base w-full" />
-                        <div className="flex justify-between items-center font-bold text-lg pt-2">
-                            <span className="text-primary">Marks Assigned</span>
-                            <span className="text-primary-hover bg-primary/10 px-3 py-1 rounded-lg">{result.score.toFixed(1)} Pts</span>
-                        </div>
+                        <h2 className="text-4xl font-heading font-bold text-text-primary">Quiz Evaluation Complete</h2>
+                        <p className="text-text-secondary text-lg">Detailed breakdown of your performance and ai-driven recommendations.</p>
                     </div>
 
-                    {result.weakNodes && result.weakNodes.length > 0 && (
-                        <div className="text-left bg-danger/5 border border-danger/20 p-4 rounded-xl mt-4 space-y-4">
-                            <div>
-                                <h4 className="flex items-center gap-2 text-sm font-bold text-danger mb-2">
-                                    <BrainCircuit className="w-4 h-4" /> Recommended Revisions
-                                </h4>
-                                <ul className="text-xs text-text-secondary list-disc pl-4 space-y-1">
-                                    {Array.from(new Set(result.weakNodes)).map((w, i) => <li key={i}>{w}</li>)}
-                                </ul>
-                            </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                        {/* Left Column: Performance Stats */}
+                        <div className="lg:col-span-1 space-y-6">
+                            <Card className="p-8 space-y-6 shadow-xl border-border-base bg-surface-alt/40">
+                                <h3 className="text-xl font-bold border-b border-border-base pb-4">Performance Overview</h3>
 
-                            <div className="border-t border-danger/20 pt-4 mt-2">
-                                <h4 className="flex items-center gap-2 text-sm font-bold text-text-secondary mb-2">
-                                    <Youtube className="w-4 h-4 text-danger" /> Watch to overcome weakness
-                                </h4>
-                                <div className="flex flex-col gap-2">
-                                    {Array.from(new Set(result.weakNodes)).slice(0, 2).map((w, i) => (
-                                        <a key={i} href={`https://www.youtube.com/results?search_query=${encodeURIComponent("Learn " + w + " explanation")}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 px-3 py-2 rounded border border-primary/20 transition-colors flex justify-between items-center">
-                                            <span className="truncate pr-2">Learn {w} on Youtube</span>
-                                            <ArrowRight className="w-3 h-3 flex-shrink-0" />
-                                        </a>
-                                    ))}
+                                <div className="space-y-4">
+                                    <div className="flex justify-between items-center text-lg">
+                                        <span className="text-text-secondary">Time Taken</span>
+                                        <span className="font-semibold">{formatTime(result.timeTaken)}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-lg">
+                                        <span className="text-text-secondary">Accuracy</span>
+                                        <span className={`font-bold ${result.accuracy >= 60 ? 'text-success' : 'text-danger'}`}>{Math.round(result.accuracy)}%</span>
+                                    </div>
+                                    <div className="h-px bg-border-base w-full my-4" />
+                                    <div className="flex justify-between items-center text-xl pb-2">
+                                        <span className="font-bold text-primary">Marks Assigned</span>
+                                        <span className="font-bold text-primary-hover bg-primary/10 px-4 py-2 rounded-xl border border-primary/20">{result.score.toFixed(1)} Pts</span>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
-                    )}
+                                <button onClick={() => navigate('/student/dashboard')} className="w-full mt-8 px-6 py-4 bg-primary text-text-inverse rounded-xl shadow-[0_0_20px_rgba(var(--color-primary),0.3)] font-bold hover:bg-primary-hover hover:-translate-y-1 hover:shadow-[0_0_30px_rgba(var(--color-primary),0.5)] transition-all flex items-center justify-center gap-2">
+                                    Return to Dashboard <ArrowRight className="w-5 h-5" />
+                                </button>
+                            </Card>
 
-                    <button onClick={() => navigate('/student/dashboard')} className="w-full mt-6 px-6 py-3 bg-primary text-text-inverse rounded-xl font-semibold hover:bg-primary-hover transition-colors">Return to Dashboard</button>
-                </Card>
+                            {result.weakNodes && result.weakNodes.length > 0 && (
+                                <Card className="p-6 border-danger/30 bg-danger/5 shadow-md">
+                                    <h4 className="flex items-center gap-3 text-lg font-bold text-danger mb-4">
+                                        <BrainCircuit className="w-5 h-5" /> Critical Weaknesses
+                                    </h4>
+                                    <ul className="text-base text-text-secondary list-disc pl-6 space-y-2">
+                                        {Array.from(new Set(result.weakNodes)).map((w, i) => <li key={i} className="capitalize">{w}</li>)}
+                                    </ul>
+                                </Card>
+                            )}
+                        </div>
+
+                        {/* Right Column: AI Recommendations */}
+                        <div className="lg:col-span-2 space-y-6">
+                            {(result.recommendations && result.recommendations.length > 0) ? (
+                                <Card className="p-8 shadow-xl border-border-base bg-surface-alt/40 border-t-4 border-t-primary">
+                                    <div className="flex items-center gap-3 mb-8">
+                                        <Youtube className="w-8 h-8 text-primary shadow-[0_0_15px_rgba(var(--color-primary),0.5)] rounded-full" />
+                                        <div>
+                                            <h3 className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">AI Learning Path</h3>
+                                            <p className="text-text-secondary text-sm">Curated video content targeted specifically at your weak areas.</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-8">
+                                        {result.recommendations.map((rec, i) => (
+                                            <div key={i} className="flex flex-col gap-4 relative">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-2 h-2 rounded-full bg-primary" />
+                                                    <h4 className="text-xl font-bold text-text-primary capitalize tracking-tight">Master: {rec.topic}</h4>
+                                                </div>
+
+                                                {rec.videos && rec.videos.length > 0 ? (
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                                        {rec.videos.slice(0, 3).map((vid, j) => (
+                                                            <a key={j} href={`https://youtube.com/watch?v=${vid.videoId}`} target="_blank" rel="noreferrer" className="flex flex-col bg-surface border border-border-base hover:border-primary/60 rounded-2xl overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-2 group cursor-pointer bg-surface-alt/60">
+                                                                <div className="relative aspect-video w-full overflow-hidden bg-black/50">
+                                                                    <img src={`https://img.youtube.com/vi/${vid.videoId}/mqdefault.jpg`} alt={vid.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                                                    <div className="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-medium px-2 py-1 rounded-md backdrop-blur-sm">
+                                                                        {vid.durationMinutes} min
+                                                                    </div>
+                                                                    <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/20 transition-colors duration-300 flex items-center justify-center">
+                                                                        <div className="w-12 h-12 rounded-full bg-white/90 text-primary flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity transform scale-75 group-hover:scale-100 duration-300 shadow-lg">
+                                                                            <Youtube className="w-6 h-6 ml-1" />
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                                <div className="p-5 flex flex-col flex-grow">
+                                                                    <h5 className="font-bold text-text-primary line-clamp-2 leading-snug group-hover:text-primary transition-colors mb-3">
+                                                                        {vid.title}
+                                                                    </h5>
+                                                                    <div className="mt-auto flex justify-between items-center text-sm text-text-muted border-t border-border-base pt-3">
+                                                                        <span className="font-medium truncate max-w-[120px]">{vid.channelTitle}</span>
+                                                                        <span className="text-xs bg-surface-hover px-2 py-1 rounded-full">{Math.floor(vid.viewCount / 1000)}K views</span>
+                                                                    </div>
+                                                                </div>
+                                                            </a>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <div className="p-6 bg-surface-alt rounded-2xl border border-border-base border-dashed text-text-muted text-center italic">
+                                                        No curated videos available right now.
+                                                    </div>
+                                                )}
+
+                                                {/* Connecting line between topics (except last) */}
+                                                {i !== result.recommendations.length - 1 && (
+                                                    <div className="absolute left-[3px] top-10 bottom-[-2rem] w-[2px] bg-border-base/50" />
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </Card>
+                            ) : result.weakNodes && result.weakNodes.length > 0 ? (
+                                <Card className="p-8 shadow-xl border-border-base bg-surface-alt/40 border-t-4 border-t-primary">
+                                    <div className="flex items-center gap-3 mb-6">
+                                        <Youtube className="w-8 h-8 text-primary" />
+                                        <h3 className="text-2xl font-bold">Concept Search</h3>
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        {Array.from(new Set(result.weakNodes)).map((w, i) => (
+                                            <a key={i} href={`https://www.youtube.com/results?search_query=${encodeURIComponent("Learn " + w + " explanation")}`} target="_blank" rel="noreferrer" className="flex items-center justify-between p-4 bg-surface hover:bg-primary/5 border border-border-base hover:border-primary/30 rounded-xl transition-all group">
+                                                <div className="flex flex-col">
+                                                    <span className="text-sm text-text-secondary mb-1">Search YouTube for</span>
+                                                    <span className="font-bold text-text-primary capitalize group-hover:text-primary transition-colors">{w}</span>
+                                                </div>
+                                                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                                                    <ArrowRight className="w-5 h-5 transform group-hover:translate-x-1 transition-transform" />
+                                                </div>
+                                            </a>
+                                        ))}
+                                    </div>
+                                </Card>
+                            ) : null}
+                        </div>
+                    </div>
+                </div>
             </div>
         );
     }

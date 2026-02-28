@@ -4,6 +4,7 @@ import { generateQuizFromGroq } from '../services/ai/groqQuizService.js';
 import { updateStudentGraph } from '../services/ai/weakAreaDetector.js';
 import { evaluateRisk } from '../services/ai/predictionEngine.js';
 import { evaluateAssignment } from '../services/ai/assignmentEvaluator.js';
+import { orchestrateRecommendations } from '../services/core/recommendation/recommendationOrchestrator.js';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const pdfParse = require('pdf-parse');
@@ -166,11 +167,26 @@ export const submitQuiz = async (req, res) => {
             console.error('predictionEngine failed:', err.message)
         );
 
+        // --- Recommendation Module Extension ---
+        let recommendations = [];
+        try {
+            const incorrectAnswers = quiz.questions.filter(q => weakNodes.includes(q.topicTag));
+            recommendations = await orchestrateRecommendations({
+                incorrectAnswers,
+                studentId: req.user._id,
+                riskLevel: req.user.overallRiskLevel || 'LOW'
+            });
+        } catch (err) {
+            console.error('Recommendation module failed (graceful):', err.message);
+            recommendations = [];
+        }
+
         res.status(201).json({
             message: 'Quiz evaluated successfully',
             marksAssigned,
             accuracyPercentage,
-            weakNodesDetected: weakNodes
+            weakNodesDetected: weakNodes,
+            recommendations
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

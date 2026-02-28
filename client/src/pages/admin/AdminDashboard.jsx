@@ -4,13 +4,14 @@ import Card from '../../components/common/Card';
 import PageContainer from '../../components/common/PageContainer';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
-import { ShieldCheck, LogOut, X, Plus, Trash2, Edit2, Users, Layers } from 'lucide-react';
+import { ShieldCheck, LogOut, X, Plus, Trash2, Edit2, Users, Layers, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import api from '../../api/axios';
 
 const AdminDashboard = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('HIERARCHY');
+    const [selectedYear, setSelectedYear] = useState('');
 
     // Hierarchy State
     const [structures, setStructures] = useState([]);
@@ -41,6 +42,19 @@ const AdminDashboard = () => {
         if (activeTab === 'HIERARCHY') fetchStructures();
         if (activeTab === 'USERS') fetchUsers();
     }, [activeTab, userRoleFilter]);
+
+    useEffect(() => {
+        if (structures.length > 0) {
+            const years = [...new Set(structures.map(s => String(s.year)))].sort();
+            if (!years.includes(selectedYear)) {
+                setSelectedYear(years[0]);
+            }
+        }
+    }, [structures, selectedYear]);
+
+    const uniqueYears = [...new Set(structures.map(s => String(s.year)))].sort();
+    const structuresForYear = structures.filter(s => String(s.year) === selectedYear);
+    const uniqueBranches = [...new Set(structuresForYear.map(s => s.branch))].sort();
 
     // ==========================================
     // Hierarchy Logic
@@ -92,12 +106,17 @@ const AdminDashboard = () => {
         }
     };
 
-    const openStructureModal = (structure = null) => {
-        if (structure) {
+    const openStructureModal = (structure = null, isPartial = false) => {
+        if (structure && !isPartial) {
             setEditStructureId(structure._id);
             setYear(structure.year);
             setBranch(structure.branch);
             setSection(structure.section);
+        } else if (structure && isPartial) {
+            setEditStructureId(null);
+            setYear(structure.year || '');
+            setBranch(structure.branch || '');
+            setSection(structure.section || '');
         } else {
             setEditStructureId(null);
             setYear('');
@@ -256,52 +275,103 @@ const AdminDashboard = () => {
                     {activeTab === 'HIERARCHY' && (
                         <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
                             <Card className="w-full p-0 overflow-hidden shadow-level1">
-                                <div className="flex justify-between items-center p-6 border-b border-border-base bg-surface-base">
+                                <div className="p-6 border-b border-border-base bg-surface-base">
                                     <h3 className="text-xl font-heading font-bold text-text-primary">Hierarchy Configurations</h3>
-                                    <Button variant="primary" onClick={() => openStructureModal()} className="flex items-center gap-2 text-sm">
-                                        <Plus className="w-4 h-4" /> Add Branch Node
-                                    </Button>
                                 </div>
 
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left whitespace-nowrap text-sm">
-                                        <thead className="bg-surface-alt border-b border-border-base">
-                                            <tr>
-                                                <th className="px-6 py-4 font-semibold text-text-secondary uppercase text-xs tracking-wider">Year</th>
-                                                <th className="px-6 py-4 font-semibold text-text-secondary uppercase text-xs tracking-wider">Branch</th>
-                                                <th className="px-6 py-4 font-semibold text-text-secondary uppercase text-xs tracking-wider">Section</th>
-                                                <th className="px-6 py-4 font-semibold text-text-secondary uppercase text-xs tracking-wider">Student Count</th>
-                                                <th className="px-6 py-4 font-semibold text-text-secondary uppercase text-xs tracking-wider text-right">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-border-subtle bg-surface">
-                                            {structures.length === 0 ? (
-                                                <tr>
-                                                    <td colSpan="5" className="px-6 py-8 text-center text-text-secondary italic">
-                                                        No academic structures found. Create a new branch node.
-                                                    </td>
-                                                </tr>
-                                            ) : structures.map((row) => (
-                                                <tr key={row._id} className="hover:bg-surface-alt/50 transition-colors group">
-                                                    <td className="px-6 py-4 font-medium text-text-primary">Year {row.year}</td>
-                                                    <td className="px-6 py-4 text-primary font-medium">{row.branch}</td>
-                                                    <td className="px-6 py-4 text-text-secondary">Sec {row.section}</td>
-                                                    <td className="px-6 py-4 font-mono text-text-muted">{row.students?.length || 0}</td>
-                                                    <td className="px-6 py-4 text-right flex items-center justify-end gap-2">
-                                                        <button onClick={() => setViewStudentsModal({ isOpen: true, structure: row })} className="text-text-muted hover:text-primary hover:bg-primary-light/10 transition-colors p-1.5 rounded-md" title="View Enrolled Students">
-                                                            <Users className="w-4 h-4" />
+                                <div className="p-6">
+                                    {structures.length === 0 ? (
+                                        <div className="py-12 border-2 border-dashed border-border-base rounded-2xl text-center flex flex-col items-center justify-center bg-surface-alt/30">
+                                            <Layers className="w-12 h-12 text-text-muted mb-4 opacity-50" />
+                                            <h4 className="text-lg font-bold text-text-primary mb-2">No Academic Structures Found</h4>
+                                            <p className="text-text-secondary text-sm max-w-sm mb-6">Start by building your academic hierarchy. Add years, branches, and sections to organize your institution.</p>
+                                            <Button variant="primary" onClick={() => openStructureModal()}>Create First Node</Button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col gap-6 lg:gap-8 items-start w-full">
+                                            {/* Year Navigation Horizontal Tabs & Add Node */}
+                                            <div className="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+                                                <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar bg-surface-alt/50 rounded-xl border border-border-base p-1.5 flex-wrap sm:flex-nowrap">
+                                                    {uniqueYears.map(y => (
+                                                        <button
+                                                            key={y}
+                                                            onClick={() => setSelectedYear(y)}
+                                                            className={`px-6 py-2 rounded-lg font-bold transition-all whitespace-nowrap flex-shrink-0 flex items-center justify-center ${selectedYear === y
+                                                                    ? 'bg-primary text-white shadow-sm'
+                                                                    : 'bg-transparent text-text-secondary hover:bg-surface border border-transparent hover:border-border-base'
+                                                                }`}
+                                                        >
+                                                            <span className="text-sm">{y}{y === "1" ? "st" : y === "2" ? "nd" : y === "3" ? "rd" : "th"} yr</span>
                                                         </button>
-                                                        <button onClick={() => openStructureModal(row)} className="text-text-muted hover:text-primary hover:bg-primary-light/10 transition-colors p-1.5 rounded-md" title="Edit Structure">
-                                                            <Edit2 className="w-4 h-4" />
-                                                        </button>
-                                                        <button onClick={() => handleDeleteStructure(row._id)} className="text-text-muted hover:text-danger hover:bg-danger/10 transition-colors p-1.5 rounded-md" title="Delete Structure">
-                                                            <Trash2 className="w-4 h-4" />
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
+                                                    ))}
+                                                </div>
+                                                <Button variant="primary" onClick={() => openStructureModal({ year: selectedYear }, true)} className="flex items-center justify-center gap-2 text-sm shrink-0 h-full py-2.5">
+                                                    <Plus className="w-4 h-4" /> Add Node
+                                                </Button>
+                                            </div>
+
+                                            {/* Branches Area */}
+                                            <div className="w-full overflow-x-auto pb-6 -mx-2 px-2 hide-scrollbar">
+                                                <div className="flex gap-6 items-stretch min-h-[400px]">
+                                                    {uniqueBranches.map(branchName => {
+                                                        const sections = structuresForYear.filter(s => s.branch === branchName).sort((a, b) => a.section.localeCompare(b.section));
+                                                        return (
+                                                            <div key={branchName} className="min-w-[320px] max-w-[360px] flex flex-col rounded-2xl bg-surface border border-border-base shadow-lg overflow-hidden flex-shrink-0 h-full">
+                                                                {/* Branch Header */}
+                                                                <div className="p-5 bg-gradient-to-br from-surface-alt to-surface border-b border-border-base relative overflow-hidden group">
+                                                                    <div className="absolute top-0 left-0 w-full h-1 bg-primary transform origin-left transition-transform group-hover:scale-x-100" />
+                                                                    <h4 className="text-xl font-heading font-bold text-text-primary tracking-tight">{branchName}</h4>
+                                                                    <p className="text-sm text-text-secondary mt-1">{sections.length} Section{sections.length !== 1 ? 's' : ''}</p>
+                                                                </div>
+
+                                                                {/* Sections List */}
+                                                                <div className="flex-1 p-5 overflow-y-auto flex flex-col gap-3 custom-scrollbar bg-surface/50">
+                                                                    {sections.map(sec => (
+                                                                        <div key={sec._id} className="flex flex-col p-4 rounded-xl bg-surface border border-border-subtle hover:border-primary/40 hover:shadow-md transition-all group relative overflow-hidden">
+                                                                            <div className="flex items-start justify-between mb-2 relative z-10">
+                                                                                <div className="flex items-center gap-2">
+                                                                                    <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+                                                                                        {sec.section}
+                                                                                    </div>
+                                                                                    <div>
+                                                                                        <h5 className="font-bold text-text-primary">Section {sec.section}</h5>
+                                                                                    </div>
+                                                                                </div>
+                                                                                <Badge color={sec.students?.length > 0 ? "success" : "warning"} className="text-[10px] px-2 py-0.5">
+                                                                                    {sec.students?.length || 0} Students
+                                                                                </Badge>
+                                                                            </div>
+
+                                                                            <div className="flex items-center justify-end gap-1 mt-2 pt-3 border-t border-border-subtle relative z-10">
+                                                                                <button onClick={() => setViewStudentsModal({ isOpen: true, structure: sec })} className="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors flex flex-1 items-center justify-center gap-1.5 group/btn" title="View Students">
+                                                                                    <Users className="w-4 h-4" /> <span className="text-xs font-medium opacity-0 group-hover/btn:opacity-100 hidden sm:block transition-opacity">Students</span>
+                                                                                </button>
+                                                                                <div className="w-px h-4 bg-border-base" />
+                                                                                <button onClick={() => openStructureModal(sec, false)} className="p-2 text-text-secondary hover:text-primary hover:bg-primary/10 rounded-lg transition-colors flex flex-1 items-center justify-center gap-1.5 group/btn" title="Edit">
+                                                                                    <Edit2 className="w-4 h-4" /> <span className="text-xs font-medium opacity-0 group-hover/btn:opacity-100 hidden sm:block transition-opacity">Edit</span>
+                                                                                </button>
+                                                                                <div className="w-px h-4 bg-border-base" />
+                                                                                <button onClick={() => handleDeleteStructure(sec._id)} className="p-2 text-text-secondary hover:text-danger hover:bg-danger/10 rounded-lg transition-colors flex flex-1 items-center justify-center gap-1.5 group/btn" title="Delete">
+                                                                                    <Trash2 className="w-4 h-4" /> <span className="text-xs font-medium opacity-0 group-hover/btn:opacity-100 hidden sm:block transition-opacity">Delete</span>
+                                                                                </button>
+                                                                            </div>
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+
+                                                                {/* Add Section Action */}
+                                                                <div className="p-4 border-t border-border-base bg-surface-alt/30">
+                                                                    <button onClick={() => openStructureModal({ year: selectedYear, branch: branchName }, true)} className="w-full py-3 rounded-lg border-2 border-dashed border-border-base hover:border-primary text-text-secondary hover:text-primary transition-colors flex items-center justify-center gap-2 font-medium bg-surface hover:bg-primary/5">
+                                                                        <Plus className="w-4 h-4" /> Add Section
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             </Card>
                         </motion.div>
